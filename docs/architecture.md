@@ -2,7 +2,9 @@
 
 The spider answers two questions independently. Which URLs did we find? Which responses did we process?
 
-## 1. Crawl lifecycle
+**Web crawling** follows links from a seed URL. **Web scraping** retrieves content from known URLs and extracts data. The engine does not identify orphan pages. Scraping can process an orphan page if its URL is already known, but it does not discover that URL.
+
+## 1. Web crawling lifecycle
 
 ```mermaid
 flowchart LR
@@ -26,7 +28,7 @@ Join the feeds on **`(run_id, url)`**. The spider carries the requested URL in r
 
 ```mermaid
 flowchart TD
-    A[Same HTML response] --> B[Inventory extractor]
+    A["Web Crawling · HTML response"] --> B[Inventory extractor]
     A --> C[Navigation extractor]
     B --> D[Keep internal links, including repeats]
     D --> E[Remove fragments and self-links]

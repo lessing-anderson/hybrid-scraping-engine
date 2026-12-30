@@ -12,14 +12,17 @@ O objetivo é comparar a extração por seletores, a extração por LLMs e uma a
 
 ```mermaid
 flowchart TD
-    A[Site] --> B[Descoberta com Scrapy]
+    A[Site] --> B["Web Crawling<br/>Descoberta de URLs"]
     B --> C[(Inventário de URLs e visitas)]
     C --> D[Seleção e aquisição]
+    subgraph scraping["Web Scraping"]
     D --> E[(HTML e JSON brutos)]
 
     E --> F["Extração determinística<br/>CSS e XPath"]
     E --> G["Extração semântica<br/>LLMs"]
     E --> H["Extração híbrida<br/>Seletores e LLMs"]
+
+    end
 
     F --> I[Validação]
     G --> I
@@ -34,6 +37,10 @@ flowchart TD
 ```
 
 As caixas verdes indicam etapas implementadas. As caixas tracejadas representam etapas planejadas.
+
+**Web Crawling** segue links a partir de uma URL inicial para descobrir páginas. **Web Scraping** usa URLs conhecidas para coletar conteúdo e extrair dados.
+
+**Limite de escopo:** o engine não identifica páginas órfãs (sem links internos apontando para elas). O scraping pode processar uma página órfã se a URL já for conhecida, mas não descobre essa URL.
 
 ## Execução
 
