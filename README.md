@@ -89,7 +89,7 @@ data/
 | `discovered_urls.jsonl` | URL, primeira origem, texto do link, profundidade e horário da descoberta |
 | `page_visits.jsonl` | URL solicitada, URL final, status HTTP, título, tipo de conteúdo, método e horário da visita |
 
-[Arquitetura](docs/architecture.md) · [Contratos de dados](docs/data-contracts.md)
+[Arquitetura](docs/architecture.md) · [Contratos de dados](docs/data-contracts.md) · [Testes](docs/testing.md)
 
 ## Próximas etapas
 
@@ -98,7 +98,7 @@ data/
 - [x] Configurar por site os limites de navegação e as regras de inclusão e exclusão.
 - [x] Exportar descobertas e visitas em arquivos JSONL por site e execução.
 - [x] Documentar a arquitetura e os contratos de dados.
-- [ ] Automatizar os testes de descoberta e registrar falhas de navegação.
+- [x] Automatizar os testes de descoberta e registrar falhas de navegação.
 - [ ] Selecionar URLs do inventário e armazenar o conteúdo bruto.
 - [ ] Usar Playwright quando o HTML original não contiver os links necessários.
 - [ ] Extrair e validar dados localmente com CSS e XPath.

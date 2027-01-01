@@ -2,8 +2,6 @@
 
 ## Crawler
 
-- [ ] Record HTTP errors and connection failures
-- [ ] Set up pytest and write local tests
 - [ ] Refactor `.gitignore`
 - [ ] Build diagram viewer of the site map crawled
 
