@@ -6,52 +6,69 @@ import scrapy
 from scrapy.linkextractors import LinkExtractor
 
 from web_pipeline.items import DiscoveredUrl, PageVisit
+from web_pipeline.sites.registry import SITES
 
 
 class DiscoverySpider(scrapy.Spider):
     name = "discovery"
-    allowed_domains = ["rarefilmm.com"]
-    start_urls = ["https://rarefilmm.com/"]
 
     custom_settings = {
-        "DEPTH_LIMIT": 1,
         "FEEDS": {
-            "data/discovery/run_id=%(run_id)s/discovered_urls.jsonl": {
+            "data/discovery/site=%(site)s/run_id=%(run_id)s/discovered_urls.jsonl": {
                 "format": "jsonlines",
                 "item_classes": [DiscoveredUrl],
             },
-            "data/discovery/run_id=%(run_id)s/page_visits.jsonl": {
+            "data/discovery/site=%(site)s/run_id=%(run_id)s/page_visits.jsonl": {
                 "format": "jsonlines",
                 "item_classes": [PageVisit],
             },
         },
     }
 
-    link_extractor = LinkExtractor(
-        allow_domains=allowed_domains,
-        unique=False,
-    )
-
-    navigation_extractor = LinkExtractor(
-    allow_domains=allowed_domains,
-    allow=(
-        r"/\d{4}/\d{2}/[^/]+/$",
-        r"/page/\d+/$",
-    ),
-    unique=True,
-)
-
-    def __init__(self, max_pages=5, *args, **kwargs):
+    def __init__(self, site=None, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.run_id = str(uuid4())
-        self.max_pages = int(max_pages)
+        if site not in SITES:
+            available_sites = ", ".join(sorted(SITES))
+            raise ValueError(
+                f"Invalid or missing site: {site}. "
+                f"Available sites: {available_sites}"
+            )
 
-        if self.max_pages < 1:
-            raise ValueError("max_pages must be greater than zero")
+        self.site_config = SITES[site]
+        self.site = self.site_config.name
+
+        self.run_id = str(uuid4())
+
+        self.allowed_domains = list(self.site_config.allowed_domains)
+        self.start_urls = list(self.site_config.start_urls)
 
         self.seen_urls = set(self.start_urls)
         self.scheduled_urls = set(self.start_urls)
+
+        self.link_extractor = LinkExtractor(
+            allow_domains=self.allowed_domains,
+            unique=False,
+        )
+
+        self.navigation_extractor = LinkExtractor(
+            allow_domains=self.allowed_domains,
+            allow=self.site_config.navigation_patterns,
+            deny=self.site_config.exclusion_patterns,
+            unique=True,
+        )
+
+    @classmethod
+    def from_crawler(cls, crawler, *args, **kwargs):
+        spider = super().from_crawler(crawler, *args, **kwargs)
+
+        crawler.settings.set(
+            "DEPTH_LIMIT",
+            spider.site_config.depth_limit,
+            priority="spider",
+        )
+
+        return spider
 
     async def start(self):
         for url in self.start_urls:
@@ -110,8 +127,14 @@ class DiscoverySpider(scrapy.Spider):
                     discovered_at=datetime.now(UTC).isoformat(),
                 )
 
+        current_depth = response.meta.get("depth", 0)
+        depth_limit = self.settings.getint("DEPTH_LIMIT")
+
+        if depth_limit and current_depth >= depth_limit:
+            return
+
         for link in self.navigation_extractor.extract_links(response):
-            if len(self.scheduled_urls) >= self.max_pages:
+            if len(self.scheduled_urls) >= self.site_config.max_pages:
                 break
 
             url, _ = urldefrag(link.url)

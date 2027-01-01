@@ -1,6 +1,8 @@
 # Discovery data contracts
 
-Each run writes two UTF-8 JSON Lines files under `data/discovery/run_id=<uuid>/`. Each line contains one object. All fields are present. A trailing `?` marks a field that accepts JSON `null`.
+Each run writes two UTF-8 JSON Lines files under `data/discovery/site=<site>/run_id=<uuid>/`. Each line contains one object. All fields are present. A trailing `?` marks a field that accepts JSON `null`.
+
+The directory name carries the site identifier. When combining runs, read `site` from the path and `run_id` from the record. Older runs stored directly under `discovery/run_id=<uuid>/` have no site partition.
 
 ## How the feeds relate
 
@@ -40,7 +42,7 @@ One row per distinct URL per run. The first observation determines the recorded 
 | --- | --- | --- |
 | `source_url` | string? | Page where the link was found. Null for the seed. |
 | `link_text` | string? | First nonempty anchor text on that page. Null for the seed or an unlabeled link. |
-| `depth` | integer | Zero for the seed, otherwise the source page's depth plus one. This can exceed the visit limit by one level. |
+| `depth` | integer | Zero for the seed, otherwise the source page's depth plus one. This can exceed the configured depth limit by one level. |
 | `discovered_at` | string | UTC timestamp when the spider emitted the discovery, in ISO 8601 format. |
 
 ## PageVisit · `page_visits.jsonl`
