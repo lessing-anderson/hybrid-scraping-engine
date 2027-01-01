@@ -4,6 +4,7 @@ from uuid import uuid4
 
 import scrapy
 from scrapy.linkextractors import LinkExtractor
+from scrapy.spidermiddlewares.httperror import HttpError
 
 from web_pipeline.items import DiscoveredUrl, PageVisit
 from web_pipeline.sites.registry import SITES
@@ -84,6 +85,7 @@ class DiscoverySpider(scrapy.Spider):
             yield scrapy.Request(
                 url=url,
                 callback=self.parse,
+                errback=self.handle_error,
                 meta={"original_url": url},
             )
 
@@ -99,6 +101,7 @@ class DiscoverySpider(scrapy.Spider):
             ).decode("latin-1") or None,
             fetch_method="http",
             fetched_at=datetime.now(UTC).isoformat(),
+            success=True,
         )
 
         links = self.link_extractor.extract_links(response)
@@ -147,5 +150,41 @@ class DiscoverySpider(scrapy.Spider):
             yield response.follow(
                 url,
                 callback=self.parse,
+                errback=self.handle_error,
                 meta={"original_url": url},
             )
+
+    def handle_error(self, failure):
+        request = failure.request
+
+        response = (
+            failure.value.response
+            if failure.check(HttpError)
+            else None
+        )
+
+        error_type = failure.type.__name__
+
+        self.logger.warning(
+            "Request failed | URL: %s | Error: %s",
+            request.meta["original_url"],
+            error_type,
+        )
+
+        yield PageVisit(
+            run_id=self.run_id,
+            url=request.meta["original_url"], 
+            final_url=response.url if response is not None else None,
+            http_status=response.status if response is not None else None,
+            title=None,
+            content_type=(
+                response.headers.get("Content-Type", b"").decode("latin-1")
+                or None
+                if response is not None
+                else None
+            ),
+            fetch_method="http",
+            fetched_at=datetime.now(UTC).isoformat(),
+            success=False,
+            error_type=error_type,
+        )

@@ -5,6 +5,7 @@
 - [ ] Record HTTP errors and connection failures
 - [ ] Set up pytest and write local tests
 - [ ] Refactor `.gitignore`
+- [ ] Build diagram viewer of the site map crawled
 
 ## Acquisition and extraction
 
@@ -23,3 +24,5 @@
 ## Notes
 
 - [ ] Make clear the definition of depht and max page in docs
+- [ ] Make clear the definition of discovered_urls and page_visits vs discovery and navigation in docs
+- [ ] Make clear the diagrams show diference between my methods/function and the framework because I want to se clearly the development and structure of my code
