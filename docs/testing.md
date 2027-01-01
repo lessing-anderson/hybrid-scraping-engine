@@ -30,7 +30,10 @@ uv run python -m pytest tests/test_discovery.py::test_depth_limit -v
 
 ```mermaid
 flowchart TD
-    C["site_config · test_catalog"] --> S[spider]
+    M["pytest · monkeypatch"] --> C["site_config · test_catalog"]
+    C --> S[spider]
+    X["Scrapy · HtmlResponse"] --> H
+    X --> R
     S --> H[homepage_response]
     A[homepage.html] --> H
     H --> P["parse_results · first parse"]
@@ -39,6 +42,12 @@ flowchart TD
     B[page_2.html] --> R
     R --> T[Second parse]
     S -->|Same instance| T
+    classDef project fill:#1d4ed8,color:#fff,stroke:#1e40af
+    classDef framework fill:#7e22ce,color:#fff,stroke:#581c87
+    class C,S,H,P,R,T project
+    class M,X framework
 ```
+
+Blue nodes are project fixtures and test steps. Purple nodes are pytest and Scrapy utilities.
 
 Shared fixtures use `monkeypatch` to register a temporary catalog with its own domain, rules and limits. Each test gets a fresh spider. Within a test, pytest reuses that instance so the second page sees the URLs already discovered and scheduled on the first.
