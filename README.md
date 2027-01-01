@@ -71,15 +71,6 @@ uv run scrapy crawl discovery -a site=rarefilmm
 | `-a` | Passa um argumento ao spider no formato `nome=valor`. |
 | `site=rarefilmm` | Seleciona a configuração do Rarefilmm no registro de sites. |
 
-**3. Ajuste os limites no arquivo, se necessário**
-
-Edite [rarefilmm.py](web_pipeline/sites/rarefilmm.py) antes de executar o comando acima.
-
-| Campo | Valor atual | Efeito |
-| --- | --- | --- |
-| `max_pages` | `5` | Seleciona até cinco páginas, incluindo a inicial. Use `1` para visitar apenas a página inicial. |
-| `depth_limit` | `1` | Permite seguir links da página inicial até o primeiro nível. Use `0` para remover o limite de profundidade. |
-
 ## Arquivos de saída
 
 Cada execução cria uma pasta identificada por um UUID. Cada linha dos arquivos JSONL contém um registro.
