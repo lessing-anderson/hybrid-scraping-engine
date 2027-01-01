@@ -1,9 +1,5 @@
 # Hybrid Scraping Engine — Tasks
 
-## Crawler
-
-- [ ] Build diagram viewer of the site map crawled
-
 ## Acquisition and extraction
 
 - [ ] Select film detail pages

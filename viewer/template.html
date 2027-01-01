@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'">
+<title>Discovery map</title>
+<style>/* STYLE */</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 15H13V6H24M13 15V24H24"/><circle cx="6" cy="15" r="3" fill="currentColor"/><circle cx="24" cy="6" r="3" fill="currentColor"/><circle cx="24" cy="24" r="3" fill="currentColor"/></svg>Hybrid Scraping Engine</div>
+  <div id="run"></div>
+</header>
+<main>
+  <section class="summary">
+    <div><div class="eyebrow">Discovery map</div><h1 id="site"></h1></div>
+    <div id="stats"></div>
+  </section>
+  <section class="workspace">
+    <div class="graph">
+      <div class="toolbar">
+        <input type="search" id="query" placeholder="Search URLs or titles" aria-label="Search URLs or titles">
+        <select id="status" aria-label="Visit status"><option value="">All statuses</option><option value="visited">Successful</option><option value="failed">Failed</option><option value="discovered">Unvisited</option></select>
+        <select id="depth" aria-label="Discovery depth"><option value="">All depths</option></select>
+        <button id="reset">Reset</button>
+      </div>
+      <div class="surface">
+        <div id="canvas"></div>
+        <div class="tools"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
+        <div id="empty" hidden>No matching URLs</div>
+      </div>
+      <footer><span id="count" aria-live="polite"></span><button id="expand">Expand all</button><button id="collapse">Collapse</button></footer>
+    </div>
+    <aside>
+      <div class="tabs"><button id="details">Page details</button><button id="list">URL list</button></div>
+      <div id="panel"></div>
+    </aside>
+  </section>
+  <div class="hint">First discovery paths only · Select a node for details · Drag to pan · Scroll to zoom</div>
+</main>
+<script id="dataset" type="application/json">__DATA__</script>
+<!-- LIBRARIES -->
+<script>/* APP */</script>
+</body>
+</html>

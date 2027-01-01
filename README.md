@@ -79,12 +79,23 @@ data/
 | `discovered_urls.jsonl` | URL, primeira origem, texto do link, profundidade e horário da descoberta |
 | `page_visits.jsonl` | URL solicitada, sucesso ou falha, tipo de erro, método, horário e metadados da resposta quando disponíveis |
 
+## Mapa de descoberta
+
+Depois da coleta, gere o mapa da execução mais recente com os dois arquivos JSONL.
+
+```powershell
+uv run python -m viewer
+```
+
+Para escolher uma execução, use `uv run python -m viewer --run "data/discovery/site=<site>/run_id=<uuid>"`. O comando cria ou substitui `viewer.html` nessa pasta e imprime o caminho. Abra o arquivo no navegador com acesso à internet para carregar Cytoscape.js e Dagre via jsDelivr. Os registros ficam incorporados no HTML.
+
 ## Próximas etapas
 
 - [x] Descobrir links internos e navegar entre páginas via HTTP.
 - [x] Remover fragmentos de URLs e eliminar duplicatas.
 - [x] Configurar por site os limites de navegação e as regras de inclusão e exclusão.
 - [x] Exportar descobertas e visitas em arquivos JSONL por site e execução.
+- [x] Visualizar os caminhos de descoberta em um mapa interativo.
 - [x] Documentar a arquitetura e os contratos de dados.
 - [x] Automatizar os testes de descoberta e registrar falhas de navegação.
 - [ ] Selecionar URLs do inventário e armazenar o conteúdo bruto.
