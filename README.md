@@ -60,7 +60,7 @@ uv sync --locked
 **2. Execute a descoberta**
 
 ```bash
-uv run scrapy crawl discovery -a max_pages=5
+uv run scrapy crawl discovery -a site=rarefilmm
 ```
 
 | Comando ou parâmetro | Função |
@@ -69,9 +69,16 @@ uv run scrapy crawl discovery -a max_pages=5
 | `scrapy crawl` | Inicia a coleta com o spider indicado. |
 | `discovery` | Nome do spider de descoberta de URLs. |
 | `-a` | Passa um argumento ao spider no formato `nome=valor`. |
-| `max_pages=5` | Seleciona até 5 páginas para visita, incluindo a inicial. Aceita inteiros a partir de 1. O padrão é 5. |
+| `site=rarefilmm` | Seleciona a configuração do Rarefilmm no registro de sites. |
 
-Para visitar apenas a página inicial e listar os links encontrados nela, use `-a max_pages=1`.
+**3. Ajuste os limites no arquivo, se necessário**
+
+Edite [rarefilmm.py](web_pipeline/sites/rarefilmm.py) antes de executar o comando acima.
+
+| Campo | Valor atual | Efeito |
+| --- | --- | --- |
+| `max_pages` | `5` | Seleciona até cinco páginas, incluindo a inicial. Use `1` para visitar apenas a página inicial. |
+| `depth_limit` | `1` | Permite seguir links da página inicial até o primeiro nível. Use `0` para remover o limite de profundidade. |
 
 ## Arquivos de saída
 
@@ -80,9 +87,10 @@ Cada execução cria uma pasta identificada por um UUID. Cada linha dos arquivos
 ```text
 data/
 └── discovery/
-    └── run_id=<uuid>/
-        ├── discovered_urls.jsonl
-        └── page_visits.jsonl
+    └── site=rarefilmm/
+        └── run_id=<uuid>/
+            ├── discovered_urls.jsonl
+            └── page_visits.jsonl
 ```
 
 | Arquivo | Conteúdo |
@@ -90,12 +98,14 @@ data/
 | `discovered_urls.jsonl` | URL, primeira origem, texto do link, profundidade e horário da descoberta |
 | `page_visits.jsonl` | URL solicitada, URL final, status HTTP, título, tipo de conteúdo, método e horário da visita |
 
+[Arquitetura](docs/architecture.md) · [Contratos de dados](docs/data-contracts.md)
+
 ## Próximas etapas
 
 - [x] Descobrir links internos e navegar entre páginas via HTTP.
 - [x] Remover fragmentos de URLs e eliminar duplicatas.
-- [x] Limitar a profundidade e a quantidade de páginas selecionadas para visita.
-- [x] Exportar descobertas e visitas em arquivos JSONL por execução.
+- [x] Configurar por site os limites de navegação e as regras de inclusão e exclusão.
+- [x] Exportar descobertas e visitas em arquivos JSONL por site e execução.
 - [x] Documentar a arquitetura e os contratos de dados.
 - [ ] Automatizar os testes de descoberta e registrar falhas de navegação.
 - [ ] Selecionar URLs do inventário e armazenar o conteúdo bruto.
