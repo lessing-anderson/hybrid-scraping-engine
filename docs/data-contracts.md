@@ -6,6 +6,8 @@ The directory name carries the site identifier. When combining runs, read `site`
 
 ## How the feeds relate
 
+**Discovery** adds URLs to the inventory. **Navigation** selects requests in memory. **Visits** record outcomes. The crawler exports two feeds, so there is no separate log of scheduling decisions.
+
 ```mermaid
 erDiagram
     DISCOVERED_URL ||--o| PAGE_VISIT : "may have"
@@ -20,6 +22,8 @@ erDiagram
         string url FK
         string final_url
         int http_status
+        boolean success
+        string error_type
     }
 ```
 
@@ -47,24 +51,28 @@ One row per distinct URL per run. The first observation determines the recorded 
 
 ## PageVisit · `page_visits.jsonl`
 
-One row per response processed by the spider's `parse()` callback, including pages that reveal no new URLs.
+One row per outcome emitted by `parse()` or `handle_error()`. A successful page can reveal zero links. Retries do not produce individual rows.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `final_url` | string | Response URL after redirects. |
-| `http_status` | integer | HTTP status of the final response. |
+| `final_url` | string? | Response URL after redirects. Null without an HTTP response. |
+| `http_status` | integer? | Final HTTP status, including errors such as 404. Null without a response. |
 | `title` | string? | First text match inside the HTML title element. Independent of `link_text`. |
 | `content_type` | string? | Content-Type header including parameters, when available. |
 | `fetch_method` | string | Currently `http`. |
-| `fetched_at` | string | UTC timestamp when the callback processed the response, in ISO 8601 format. |
+| `fetched_at` | string | UTC timestamp when the callback recorded the outcome, in ISO 8601 format. |
+| `success` | boolean | True for results from `parse()`, false for results from `handle_error()`. |
+| `error_type` | string? | Exception class name on failure, null on success. |
 
 ## Reading a run
 
 ```mermaid
-flowchart LR
-    D[54 distinct discoveries] --> J{Matching visit?}
-    J -->|Yes| V[5 recorded visits]
-    J -->|No| U[49 without a recorded visit]
+flowchart TD
+    A["Discovery row"] --> B{"Matching PageVisit?"}
+    B -->|No| C["No recorded outcome"]
+    B -->|Yes| D{"success"}
+    D -->|true| E["Successful visit"]
+    D -->|false| F["Failure · inspect error_type and http_status"]
 ```
 
-This example comes from one five-page run. All five visits matched a discovery. A missing visit alone cannot distinguish a skipped URL from a failed request. Leave response fields null when deriving a consolidated inventory.
+A URL excluded by navigation rules has no visit row. A 404 produces a row with `success=false` and `http_status=404`. A timeout also produces a failure row, with `http_status=null`. Keep missing outcomes distinct from recorded failures.

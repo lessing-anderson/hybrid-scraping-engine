@@ -12,31 +12,19 @@ O objetivo é comparar a extração por seletores, a extração por LLMs e uma a
 
 ```mermaid
 flowchart TD
-    A[Site] --> B["Web Crawling<br/>Descoberta de URLs"]
-    B --> C[(Inventário de URLs e visitas)]
-    C --> D[Seleção e aquisição]
-    subgraph scraping["Web Scraping"]
-    D --> E[(HTML e JSON brutos)]
+    A["Web Crawling<br/>Descoberta de páginas"] --> B["Web Scraping<br/>Coleta de uma amostra comum"]
+    B --> C[Seletores CSS e XPath]
+    B --> D[LLMs]
+    B --> E[Seletores e LLMs]
+    C --> F[Comparação dos resultados]
+    D --> F
+    E --> F
 
-    E --> F["Extração determinística<br/>CSS e XPath"]
-    E --> G["Extração semântica<br/>LLMs"]
-    E --> H["Extração híbrida<br/>Seletores e LLMs"]
-
-    end
-
-    F --> I[Validação]
-    G --> I
-    H --> I
-    I --> J[(Dados estruturados)]
-    I --> K[Benchmark]
-
-    classDef implemented fill:#166534,color:#fff,stroke:#15803d
-    classDef planned fill:#334155,color:#fff,stroke:#64748b,stroke-dasharray:5 5
-    class B,C implemented
-    class D,E,F,G,H,I,J,K planned
+    classDef planned stroke-dasharray:5 5
+    class B,C,D,E,F planned
 ```
 
-As caixas verdes indicam etapas implementadas. As caixas tracejadas representam etapas planejadas.
+A descoberta de páginas já está disponível. As etapas tracejadas fazem parte do estudo planejado.
 
 **Web Crawling** segue links a partir de uma URL inicial para descobrir páginas. **Web Scraping** usa URLs conhecidas para coletar conteúdo e extrair dados.
 
@@ -44,7 +32,7 @@ As caixas verdes indicam etapas implementadas. As caixas tracejadas representam 
 
 ## Execução
 
-Instale o Python 3.12 ou superior e o [uv](https://docs.astral.sh/uv/). Abra o terminal na raiz do projeto.
+Instale o Python 3.12 ou superior e o `uv`. Abra o terminal na raiz do projeto.
 
 **1. Prepare o ambiente**
 
@@ -73,6 +61,8 @@ uv run scrapy crawl discovery -a site=rarefilmm
 
 ## Arquivos de saída
 
+A **descoberta** registra as URLs encontradas. A **navegação** seleciona quais seguir. Uma **visita** registra o resultado da tentativa, inclusive em caso de falha.
+
 Cada execução cria uma pasta identificada por um UUID. Cada linha dos arquivos JSONL contém um registro.
 
 ```text
@@ -87,9 +77,17 @@ data/
 | Arquivo | Conteúdo |
 | --- | --- |
 | `discovered_urls.jsonl` | URL, primeira origem, texto do link, profundidade e horário da descoberta |
-| `page_visits.jsonl` | URL solicitada, URL final, status HTTP, título, tipo de conteúdo, método e horário da visita |
+| `page_visits.jsonl` | URL solicitada, sucesso ou falha, tipo de erro, método, horário e metadados da resposta quando disponíveis |
 
-[Arquitetura](docs/architecture.md) · [Contratos de dados](docs/data-contracts.md)
+## Mapa de descoberta
+
+Depois da coleta, gere o mapa da execução mais recente com os dois arquivos JSONL.
+
+```powershell
+uv run python -m viewer
+```
+
+Para escolher uma execução, use `uv run python -m viewer --run "data/discovery/site=<site>/run_id=<uuid>"`. O comando cria ou substitui `viewer.html` nessa pasta e imprime o caminho. Abra o arquivo no navegador com acesso à internet para carregar Cytoscape.js e Dagre via jsDelivr. Os registros ficam incorporados no HTML.
 
 ## Próximas etapas
 
@@ -97,8 +95,9 @@ data/
 - [x] Remover fragmentos de URLs e eliminar duplicatas.
 - [x] Configurar por site os limites de navegação e as regras de inclusão e exclusão.
 - [x] Exportar descobertas e visitas em arquivos JSONL por site e execução.
+- [x] Visualizar os caminhos de descoberta em um mapa interativo.
 - [x] Documentar a arquitetura e os contratos de dados.
-- [ ] Automatizar os testes de descoberta e registrar falhas de navegação.
+- [x] Automatizar os testes de descoberta e registrar falhas de navegação.
 - [ ] Selecionar URLs do inventário e armazenar o conteúdo bruto.
 - [ ] Usar Playwright quando o HTML original não contiver os links necessários.
 - [ ] Extrair e validar dados localmente com CSS e XPath.

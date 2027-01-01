@@ -1,11 +1,5 @@
 # Hybrid Scraping Engine — Tasks
 
-## Crawler
-
-- [ ] Record HTTP errors and connection failures
-- [ ] Set up pytest and write local tests
-- [ ] Refactor `.gitignore`
-
 ## Acquisition and extraction
 
 - [ ] Select film detail pages
@@ -22,4 +16,4 @@
 
 ## Notes
 
-- [ ] Make clear the definition of depht and max page in docs
+- [ ] 
