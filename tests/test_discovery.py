@@ -1,6 +1,9 @@
 import pytest
+from dataclasses import replace
+
 from scrapy import Request
 from scrapy.crawler import Crawler
+from scrapy.http import JsonResponse
 
 from web_pipeline.items import DiscoveredUrl, PageVisit
 from web_pipeline.spiders.discovery import DiscoverySpider
@@ -192,3 +195,64 @@ def test_spider_state_isolation(spider, parse_results):
 
     assert spider.seen_urls != another_spider.seen_urls
     assert spider.scheduled_urls != another_spider.scheduled_urls
+
+def test_json_response_registers_visit_without_navigation(spider):
+    spider.site_config = replace(
+        spider.site_config,
+        save_raw_content=True,
+    )
+
+    url = "https://example.com/api/films"
+    body = b'{"films": [{"title": "Example Film"}]}'
+
+    request = Request(
+        url=url,
+        meta={"original_url": url, "depth": 0},
+    )
+
+    response = JsonResponse(
+        url=url,
+        body=body,
+        request=request,
+        status=200,
+        encoding="utf-8",
+        headers={"Content-Type": "application/json"},
+    )
+
+    results = list(spider.parse(response))
+
+    assert len(results) == 1
+
+    visit = results[0]
+
+    assert isinstance(visit, PageVisit)
+    assert visit.success is True
+    assert visit.title is None
+    assert visit.content_type == "application/json"
+    assert visit.body == body
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_save_raw_content_configuration(
+    spider,
+    homepage_response,
+    enabled,
+):
+    spider.site_config = replace(
+        spider.site_config,
+        save_raw_content=enabled,
+    )
+
+    results = list(spider.parse(homepage_response))
+
+    visit = next(
+        item for item in results
+        if isinstance(item, PageVisit)
+    )
+
+    assert visit.success is True
+    assert homepage_response.body
+
+    if enabled:
+        assert visit.body == homepage_response.body
+    else:
+        assert visit.body is None

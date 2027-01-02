@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass
@@ -23,3 +23,7 @@ class PageVisit:
     fetched_at: str
     success: bool
     error_type: str | None = None
+    content_path: str | None = None
+    content_size: int | None = None
+    content_hash: str | None = None
+    body: bytes | None = field(default=None, repr=False)

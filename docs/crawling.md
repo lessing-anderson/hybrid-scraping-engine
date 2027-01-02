@@ -2,7 +2,7 @@
 
 ## DiscoverySpider and Scrapy
 
-Blue boxes are methods we implement in `DiscoverySpider`. Purple boxes are Scrapy components. Green cylinders are the files Scrapy writes.
+Blue boxes are project methods. Purple boxes are Scrapy components. Green cylinders are the files Scrapy writes.
 
 ```mermaid
 flowchart TD
@@ -11,15 +11,16 @@ flowchart TD
     D -->|Accepted response| B["parse(response)"]
     D -->|Final failure| C["handle_error(failure)"]
     B -->|Follow-up requests| Q
-    A -->|DiscoveredUrl| F["Feed exporter"]
-    B -->|DiscoveredUrl and PageVisit| F
-    C -->|PageVisit| F
+    A -->|DiscoveredUrl| P["AcquisitionPipeline.process_item()"]
+    B -->|DiscoveredUrl and PageVisit| P
+    C -->|PageVisit| P
+    P -->|Items| F["Feed exporter"]
     F --> U[(discovered_urls.jsonl)]
     F --> V[(page_visits.jsonl)]
     classDef custom fill:#1d4ed8,color:#fff,stroke:#1e40af
     classDef native fill:#7e22ce,color:#fff,stroke:#581c87
     classDef data fill:#166534,color:#fff,stroke:#14532d
-    class A,B,C custom
+    class A,B,C,P custom
     class Q,D,F native
     class U,V data
 ```
@@ -40,7 +41,9 @@ flowchart TD
     D --> E{Outcome}
     E -->|Success| F["parse()<br/>PageVisit · success=true"]
     E -->|Final failure| G["handle_error()<br/>PageVisit · success=false"]
-    F --> H[Extract links for discovery]
+    F --> J{HtmlResponse?}
+    J -->|Yes| H[Extract links for discovery]
+    J -->|No| I
     G --> I[Stop this branch]
 
     classDef success fill:#166534,color:#fff,stroke:#14532d

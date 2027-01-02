@@ -12,7 +12,8 @@ O objetivo é comparar a extração por seletores, a extração por LLMs e uma a
 
 ```mermaid
 flowchart TD
-    A["Web Crawling<br/>Descoberta de páginas"] --> B["Web Scraping<br/>Coleta de uma amostra comum"]
+    A["Web Crawling · Descoberta e navegação"] --> R["Aquisição opcional · HTML e JSON"]
+    R --> B["Web Scraping · Extração sobre uma amostra comum"]
     B --> C[Seletores CSS e XPath]
     B --> D[LLMs]
     B --> E[Seletores e LLMs]
@@ -24,9 +25,7 @@ flowchart TD
     class B,C,D,E,F planned
 ```
 
-A descoberta de páginas já está disponível. As etapas tracejadas fazem parte do estudo planejado.
-
-**Web Crawling** segue links a partir de uma URL inicial para descobrir páginas. **Web Scraping** usa URLs conhecidas para coletar conteúdo e extrair dados.
+O **Web Crawling** segue links e pode salvar o conteúdo durante a própria visita. Para o estudo, as três estratégias de **Web Scraping** vão extrair dados dos mesmos arquivos locais. As etapas tracejadas estão planejadas.
 
 **Limite de escopo:** o engine não identifica páginas órfãs (sem links internos apontando para elas). O scraping pode processar uma página órfã se a URL já for conhecida, mas não descobre essa URL.
 
@@ -45,7 +44,7 @@ uv sync --locked
 | `uv sync` | Cria ou atualiza o ambiente do projeto e instala as dependências. |
 | `--locked` | Exige que o arquivo `uv.lock` esteja atualizado e impede que o comando o altere. |
 
-**2. Execute a descoberta**
+**2. Execute o crawler**
 
 ```bash
 uv run scrapy crawl discovery -a site=rarefilmm
@@ -63,21 +62,25 @@ uv run scrapy crawl discovery -a site=rarefilmm
 
 A **descoberta** registra as URLs encontradas. A **navegação** seleciona quais seguir. Uma **visita** registra o resultado da tentativa, inclusive em caso de falha.
 
-Cada execução cria uma pasta identificada por um UUID. Cada linha dos arquivos JSONL contém um registro.
+As pastas de descoberta e aquisição compartilham o mesmo `run_id`. Cada linha dos arquivos JSONL contém um registro.
 
 ```text
 data/
-└── discovery/
-    └── site=rarefilmm/
-        └── run_id=<uuid>/
-            ├── discovered_urls.jsonl
-            └── page_visits.jsonl
+├── discovery/site=rarefilmm/run_id=<uuid>/
+│   ├── discovered_urls.jsonl
+│   └── page_visits.jsonl
+└── acquisition/site=rarefilmm/run_id=<uuid>/
+    ├── <hash>.html
+    └── <hash>.json
 ```
 
 | Arquivo | Conteúdo |
 | --- | --- |
 | `discovered_urls.jsonl` | URL, primeira origem, texto do link, profundidade e horário da descoberta |
-| `page_visits.jsonl` | URL solicitada, sucesso ou falha, tipo de erro, método, horário e metadados da resposta quando disponíveis |
+| `page_visits.jsonl` | Resultado de cada visita e, quando há arquivo salvo, caminho relativo, tamanho em bytes e hash SHA-256 |
+| `<hash>.html` ou `<hash>.json` | Conteúdo da resposta, salvo sem uma segunda requisição |
+
+Para localizar o conteúdo salvo, use `content_path` a partir da raiz do projeto. Uma visita pode ter `success=true` mesmo sem arquivo.
 
 ## Mapa de descoberta
 
@@ -98,7 +101,8 @@ Para escolher uma execução, use `uv run python -m viewer --run "data/discovery
 - [x] Visualizar os caminhos de descoberta em um mapa interativo.
 - [x] Documentar a arquitetura e os contratos de dados.
 - [x] Automatizar os testes de descoberta e registrar falhas de navegação.
-- [ ] Selecionar URLs do inventário e armazenar o conteúdo bruto.
+- [x] Salvar HTML e JSON durante a visita e testar a persistência e a exportação.
+- [ ] Selecionar as páginas de filmes entre os arquivos salvos.
 - [ ] Usar Playwright quando o HTML original não contiver os links necessários.
 - [ ] Extrair e validar dados localmente com CSS e XPath.
 - [ ] Comparar a extração determinística com estratégias semânticas e híbridas.

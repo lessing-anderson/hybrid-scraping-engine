@@ -22,4 +22,7 @@ config = SiteConfig(
         r"/page/\d+/$",
     ),
     exclusion_patterns=(),
+
+    # Acquisition
+    save_raw_content=True,
 )

@@ -1,6 +1,6 @@
 # Testing the engine
 
-The suite runs offline. It passes local HTML and simulated failures directly to the spider, so changes to the live catalog do not affect the results.
+The suite runs offline. It passes local HTML, JSON and simulated failures directly to the spider, so changes to the live catalog do not affect the results.
 
 ## Run the tests
 
@@ -18,13 +18,29 @@ uv run python -m pytest tests/test_discovery_errors.py -v
 uv run python -m pytest tests/test_discovery.py::test_depth_limit -v
 ```
 
-## What the 25 cases cover
+## What the 48 cases cover
 
 | Module | Cases | Behavior |
 | --- | ---: | --- |
 | Site configuration | 5 | Reject invalid limits and excess seed URLs. Accept boundary values and empty rule sets. |
-| Discovery | 13 | Check visit metadata, link selection, deduplication, callbacks, crawl limits and state isolation. |
+| Discovery | 16 | Check JSON handling, both storage settings, visit metadata, link selection, deduplication, callbacks, crawl limits and state isolation. |
 | Failure handling | 7 | Check empty HTML, HTTP 403/404/500, timeout, DNS failure and connection refusal. |
+| Acquisition pipeline | 13 | Check formats, exact bytes, paths, hashes, shared files, skipped items and write failures. |
+| Feed export | 2 | Exclude `body` and retain storage fields with acquisition enabled and disabled. |
+| Discovery viewer | 5 | Check graph construction, redirects, unresolved sources and invalid inputs. |
+
+## Storage and export boundaries
+
+```mermaid
+flowchart LR
+    A[PageVisit] --> B[AcquisitionPipeline]
+    B --> C["Temporary files · tmp_path"]
+    A --> D["JsonLinesItemExporter"]
+    E["Spider FEEDS fields"] --> D
+    D --> F["BytesIO · parse JSON"]
+```
+
+Pipeline tests write real files in a temporary working directory. Export tests serialize visits in memory with Scrapy's JSON Lines exporter. They check the output fields independently of the pipeline and do not run a full crawl.
 
 ## How two pages share crawl state
 

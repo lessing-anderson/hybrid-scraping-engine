@@ -1,4 +1,4 @@
-# Discovery data contracts
+# Discovery and acquisition data contracts
 
 Each run writes two UTF-8 JSON Lines files under `data/discovery/site=<site>/run_id=<uuid>/`. Each line contains one object. All fields are present. A trailing `?` marks a field that accepts JSON `null`.
 
@@ -11,6 +11,10 @@ The directory name carries the site identifier. When combining runs, read `site`
 ```mermaid
 erDiagram
     DISCOVERED_URL ||--o| PAGE_VISIT : "may have"
+    PAGE_VISIT }o--o| CONTENT_FILE : references
+    CONTENT_FILE {
+        string content_path PK
+    }
     DISCOVERED_URL {
         string run_id PK
         string url PK
@@ -24,6 +28,7 @@ erDiagram
         int http_status
         boolean success
         string error_type
+        string content_path FK
     }
 ```
 
@@ -63,6 +68,20 @@ One row per outcome emitted by `parse()` or `handle_error()`. A successful page 
 | `fetched_at` | string | UTC timestamp when the callback recorded the outcome, in ISO 8601 format. |
 | `success` | boolean | True for results from `parse()`, false for results from `handle_error()`. |
 | `error_type` | string? | Exception class name on failure, null on success. |
+| `content_path` | string? | Path relative to the project root, using forward slashes. |
+| `content_size` | integer? | Number of bytes saved. |
+| `content_hash` | string? | Hexadecimal SHA-256 digest of the saved bytes. |
+
+## Acquisition files
+
+`data/acquisition/site=<site>/run_id=<uuid>/<content_hash>.<extension>`
+
+The pipeline writes the bytes from `response.body` without re-encoding HTML or reformatting JSON. The feed excludes `body` even when storage is enabled. Identical bytes with the same extension share a path within a run. Keep each visit row to preserve URL provenance.
+
+| Media type (ignoring case and parameters) | Extension |
+| --- | --- |
+| `text/html`, `application/xhtml+xml` | `.html` |
+| `application/json` | `.json` |
 
 ## Reading a run
 
@@ -71,8 +90,11 @@ flowchart TD
     A["Discovery row"] --> B{"Matching PageVisit?"}
     B -->|No| C["No recorded outcome"]
     B -->|Yes| D{"success"}
-    D -->|true| E["Successful visit"]
+    D -->|true| E{"content_path present?"}
+    E -->|Yes| G["Saved file reference"]
+    E -->|No| H["Successful visit without a saved file reference"]
     D -->|false| F["Failure · inspect error_type and http_status"]
 ```
 
 A URL excluded by navigation rules has no visit row. A 404 produces a row with `success=false` and `http_status=404`. A timeout also produces a failure row, with `http_status=null`. Keep missing outcomes distinct from recorded failures.
+A write error leaves all three content fields null and preserves `success=true`. Disabled storage and unsupported media types also leave those fields null. Check the run logs for write errors. For offline extraction, select visits with a path and verify that the file exists.

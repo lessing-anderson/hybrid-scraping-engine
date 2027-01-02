@@ -10,6 +10,7 @@ class SiteConfig:
     depth_limit: int
     navigation_patterns: tuple[str, ...] = ()
     exclusion_patterns: tuple[str, ...] = ()
+    save_raw_content: bool = False
 
 
     def __post_init__(self):

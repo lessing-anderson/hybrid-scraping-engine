@@ -1,3 +1,4 @@
+from dataclasses import fields
 from datetime import UTC, datetime
 from urllib.parse import urldefrag
 from uuid import uuid4
@@ -5,6 +6,7 @@ from uuid import uuid4
 import scrapy
 from scrapy.linkextractors import LinkExtractor
 from scrapy.spidermiddlewares.httperror import HttpError
+from scrapy.http import HtmlResponse
 
 from web_pipeline.items import DiscoveredUrl, PageVisit
 from web_pipeline.sites.registry import SITES
@@ -14,6 +16,9 @@ class DiscoverySpider(scrapy.Spider):
     name = "discovery"
 
     custom_settings = {
+        "ITEM_PIPELINES": {
+            "web_pipeline.pipelines.AcquisitionPipeline": 300,
+        },
         "FEEDS": {
             "data/discovery/site=%(site)s/run_id=%(run_id)s/discovered_urls.jsonl": {
                 "format": "jsonlines",
@@ -22,6 +27,11 @@ class DiscoverySpider(scrapy.Spider):
             "data/discovery/site=%(site)s/run_id=%(run_id)s/page_visits.jsonl": {
                 "format": "jsonlines",
                 "item_classes": [PageVisit],
+                "fields": [
+                    field.name
+                    for field in fields(PageVisit)
+                    if field.name != "body"
+                ],
             },
         },
     }
@@ -90,19 +100,33 @@ class DiscoverySpider(scrapy.Spider):
             )
 
     def parse(self, response):
+        is_html = isinstance(response, HtmlResponse)
+
         yield PageVisit(
             run_id=self.run_id,
             url=response.meta["original_url"],
             final_url=response.url,
             http_status=response.status,
-            title=response.css("title::text").get(),
+            title=(
+                response.css("title::text").get()
+                if is_html
+                else None
+            ),
             content_type=response.headers.get(
                 "Content-Type", b""
             ).decode("latin-1") or None,
             fetch_method="http",
             fetched_at=datetime.now(UTC).isoformat(),
             success=True,
+            body=(
+                response.body
+                if self.site_config.save_raw_content
+                else None
+            ),
         )
+
+        if not is_html:
+            return
 
         links = self.link_extractor.extract_links(response)
         discovered_urls = {}
